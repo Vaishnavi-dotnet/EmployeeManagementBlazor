@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EmployeeManagementBlazor.Business\EmployeeManagementBlazor.Business.csproj" />
+    <ProjectReference Include="..\EmployeeManagementBlazor.DataAccess\EmployeeManagementBlazor.DataAccess.csproj" />
+  </ItemGroup>
+</Project>

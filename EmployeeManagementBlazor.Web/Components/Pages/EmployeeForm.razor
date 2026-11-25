@@ -1,0 +1,172 @@
+@page "/employees/new"
+@page "/employees/{EmployeeId:int}/edit"
+@page "/employees/{EmployeeId:int}"
+@inject IEmployeeApiService EmployeeApi
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsView ? "View employee" : IsEdit ? "Edit employee" : "Add employee")</PageTitle>
+
+<h1>@(IsView ? "Employee details" : IsEdit ? "Edit employee" : "Add employee")</h1>
+<p class="lead">Enter employee information and at least three skills.</p>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="notice error">@error</div>
+}
+@if (loading)
+{
+    <p>Loading…</p>
+}
+else if (IsView)
+{
+    @if (employee is null)
+    {
+        <div class="form-card">
+            <p>Employee was not found.</p>
+            <a class="secondary link-button" href="/employees">Back to employees</a>
+        </div>
+    }
+    else
+    {
+        <div class="form-card">
+            <dl class="details">
+                <dt>Employee ID</dt><dd>@employee.EmployeeId</dd>
+                <dt>Name</dt><dd>@employee.Name</dd>
+                <dt>Email</dt><dd>@employee.Email</dd>
+                <dt>Department</dt><dd>@employee.Department</dd>
+                <dt>Skills</dt><dd>@string.Join(", ", employee.Skills)</dd>
+            </dl>
+            <a class="primary link-button" href="@($"/employees/{EmployeeId}/edit")">Edit</a>
+            <a class="secondary link-button" href="/employees">Back</a>
+        </div>
+    }
+}
+else
+{
+    <EditForm Model="model" OnValidSubmit="SaveAsync" FormName="employee-form">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+        <div class="form-card">
+            <div class="form-grid">
+                <label>Name <InputText @bind-Value="model.Name" /></label>
+                <label>Email <InputText @bind-Value="model.Email" /></label>
+                <label>Department <InputText @bind-Value="model.Department" /></label>
+            </div>
+            <h2>Employee skills</h2>
+            @for (var i = 0; i < model.Skills.Count; i++)
+            {
+                var index = i;
+                <div class="skill-row">
+                    <label>Skill @(index + 1)<InputText @bind-Value="model.Skills[index]" /></label>
+                    @if (model.Skills.Count > 3)
+                    {
+                        <button type="button" class="secondary" @onclick="() => RemoveSkill(index)">Remove</button>
+                    }
+                </div>
+            }
+            <button type="button" class="secondary" @onclick="AddSkill">＋ Add another skill</button>
+            <div class="form-actions">
+                <button class="primary" type="submit" disabled="@saving">
+                    @(saving ? "Saving…" : "Save employee")
+                </button>
+                <a class="secondary link-button" href="/employees">Cancel</a>
+            </div>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int EmployeeId { get; set; }
+
+    private EmployeeRequestDto model = new();
+    private EmployeeResponseDto? employee;
+    private bool loading;
+    private bool saving;
+    private string? error;
+
+    private bool IsEdit => EmployeeId > 0 &&
+        Navigation.Uri.EndsWith("/edit", StringComparison.OrdinalIgnoreCase);
+    private bool IsView => EmployeeId > 0 && !IsEdit;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        error = null;
+        employee = null;
+
+        if (EmployeeId <= 0)
+        {
+            model = new EmployeeRequestDto();
+            loading = false;
+            return;
+        }
+
+        loading = true;
+        try
+        {
+            employee = await EmployeeApi.GetEmployeeByIdAsync(EmployeeId);
+            if (employee is null)
+            {
+                error = $"Employee {EmployeeId} was not found.";
+                return;
+            }
+
+            model = new EmployeeRequestDto
+            {
+                Name = employee.Name,
+                Email = employee.Email,
+                Department = employee.Department,
+                Skills = [.. employee.Skills]
+            };
+        }
+        catch (Exception ex)
+        {
+            error = $"Unable to load employee: {ex.Message}";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void AddSkill() => model.Skills.Add(string.Empty);
+
+    private void RemoveSkill(int index)
+    {
+        if (model.Skills.Count > 3)
+            model.Skills.RemoveAt(index);
+    }
+
+    private async Task SaveAsync()
+    {
+        error = null;
+        model.Skills = model.Skills
+            .Where(skill => !string.IsNullOrWhiteSpace(skill))
+            .Select(skill => skill.Trim())
+            .ToList();
+
+        if (model.Skills.Count < 3)
+        {
+            error = "Please provide at least three skills.";
+            return;
+        }
+
+        saving = true;
+        try
+        {
+            if (IsEdit)
+                await EmployeeApi.UpdateEmployeeAsync(EmployeeId, model);
+            else
+                await EmployeeApi.CreateEmployeeAsync(model);
+
+            Navigation.NavigateTo("/employees");
+        }
+        catch (Exception ex)
+        {
+            error = $"Save failed: {ex.Message}";
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

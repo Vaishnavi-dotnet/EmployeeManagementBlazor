@@ -1,0 +1,105 @@
+@page "/employees"
+@inject IEmployeeApiService EmployeeApi
+
+<PageTitle>Employees</PageTitle>
+
+<div class="page-heading">
+    <div>
+        <h1>Employees</h1>
+        <p class="lead">Manage employee profiles and skills</p>
+    </div>
+    <a class="primary link-button" href="/employees/new">＋ Add employee</a>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(error))
+{
+    <div class="notice error">@error</div>
+}
+@if (loading)
+{
+    <p>Loading employees…</p>
+}
+else if (employees is not null)
+{
+    @if (employees.Count == 0)
+    {
+        <p>No employees found. Add the first employee to get started.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Name</th><th>Email</th><th>Department</th><th>Skills</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var employee in employees)
+                {
+                    <tr>
+                        <td>@employee.EmployeeId</td>
+                        <td>@employee.Name</td>
+                        <td>@employee.Email</td>
+                        <td>@employee.Department</td>
+                        <td>@string.Join(", ", employee.Skills)</td>
+                        <td class="actions">
+                            <a href="@($"/employees/{employee.EmployeeId}")">View</a>
+                            <a href="@($"/employees/{employee.EmployeeId}/edit")">Edit</a>
+                            <button type="button" class="text-button danger-text"
+                                    disabled="@deletingIds.Contains(employee.EmployeeId)"
+                                    @onclick="() => DeleteAsync(employee)">
+                                @(deletingIds.Contains(employee.EmployeeId) ? "Deleting…" : "Delete")
+                            </button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    private IReadOnlyList<EmployeeResponseDto>? employees;
+    private readonly HashSet<int> deletingIds = [];
+    private bool loading = true;
+    private string? error;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        error = null;
+        try
+        {
+            employees = await EmployeeApi.GetEmployeesAsync();
+        }
+        catch (Exception ex)
+        {
+            error = $"Unable to load employees: {ex.Message}";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task DeleteAsync(EmployeeResponseDto employee)
+    {
+        error = null;
+        deletingIds.Add(employee.EmployeeId);
+        try
+        {
+            await EmployeeApi.DeleteEmployeeAsync(employee.EmployeeId);
+            await LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            error = $"Delete failed: {ex.Message}";
+        }
+        finally
+        {
+            deletingIds.Remove(employee.EmployeeId);
+        }
+    }
+}

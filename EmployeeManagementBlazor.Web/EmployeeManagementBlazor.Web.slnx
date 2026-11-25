@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="../EmployeeManagementBlazor.Business/EmployeeManagementBlazor.Business.csproj" />
+  <Project Path="../EmployeeManagementBlazor.DataAccess/EmployeeManagementBlazor.DataAccess.csproj" />
+  <Project Path="EmployeeManagementBlazor.Web.csproj" />
+</Solution>

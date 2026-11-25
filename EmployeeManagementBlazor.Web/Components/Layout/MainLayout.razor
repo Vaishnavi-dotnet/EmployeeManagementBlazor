@@ -1,0 +1,20 @@
+@inherits LayoutComponentBase
+
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">Employee<span>Hub</span></div>
+        <nav>
+            <NavLink href="/" Match="NavLinkMatch.All">Dashboard</NavLink>
+            <NavLink href="/employees">Employees</NavLink>
+            <NavLink href="/employees/new">Add employee</NavLink>
+        </nav>
+        <div class="tenant-note">Organization access<br /><small>Entra ID setup pending</small></div>
+    </aside>
+    <main class="main">
+        <header class="topbar">
+            <span>Employee Management</span>
+            <a href="/login">Sign in</a>
+        </header>
+        <section class="content">@Body</section>
+    </main>
+</div>
