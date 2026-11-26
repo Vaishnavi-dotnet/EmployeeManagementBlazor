@@ -1,14 +1,25 @@
 using EmployeeManagementBlazor.Business.Interfaces;
+using Microsoft.Identity.Web;
 
 namespace EmployeeManagementBlazor.DataAccess.Authentication;
 
-/// <summary>
-/// Intentionally incomplete. Replace with a Microsoft.Identity.Web token-acquisition
-/// implementation after creating the single-tenant Entra app registrations and API scope.
-/// </summary>
-public sealed class EntraApiAccessTokenProviderPlaceholder : IApiAccessTokenProvider
+public class EntraApiAccessTokenProvider : IApiAccessTokenProvider
 {
-    public Task<string> GetAccessTokenAsync(CancellationToken cancellationToken = default)
-        => throw new InvalidOperationException(
-            "Entra ID API token acquisition is not configured yet. Complete the identity phase before calling protected API endpoints.");
+    private readonly ITokenAcquisition _tokenAcquisition;
+
+    public EntraApiAccessTokenProvider(
+        ITokenAcquisition tokenAcquisition)
+    {
+        _tokenAcquisition = tokenAcquisition;
+    }
+
+    public Task<string> GetAccessTokenAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return _tokenAcquisition.GetAccessTokenForUserAsync(
+            new[]
+            {
+                "api://4d33a777-b508-4b4e-9e88-84ce1eeb0b25/access_as_user"
+            });
+    }
 }

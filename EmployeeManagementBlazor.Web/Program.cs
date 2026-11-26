@@ -8,7 +8,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddScoped<IApiAccessTokenProvider, EntraApiAccessTokenProviderPlaceholder>();
+builder.Services.AddScoped<IApiAccessTokenProvider, EntraApiAccessTokenProvider>();
 
 var apiBaseUrl = builder.Configuration["EmployeeApi:BaseUrl"]
     ?? throw new InvalidOperationException("Configure EmployeeApi:BaseUrl in appsettings.json.");
